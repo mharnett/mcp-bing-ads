@@ -27,7 +27,7 @@
     "dev": "tsx src/index.ts",
     "pretest": "npm run build",
     "test": "vitest run && npm run test:shell",
-    "test:shell": "bash tests/run-mcp-keychain.test.sh"
+    "test:shell": "bash tests/run-mcp-keychain.test.sh && bash tests/run-mcp-drak-ops-python.test.sh"
   },
   "keywords": [
     "mcp",

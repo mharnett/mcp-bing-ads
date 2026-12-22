@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/mharnett/mcp-bing-ads/compare/mcp-bing-ads-v1.3.5...mcp-bing-ads-v2.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires Node 20 or later.
+
+### Features
+
+* move to MCP TypeScript SDK v2 (@modelcontextprotocol/server 2.6) and zod 4 ([#47](https://github.com/mharnett/mcp-bing-ads/issues/47)) ([e940179](https://github.com/mharnett/mcp-bing-ads/commit/e940179076e1e299c3f83cf9e3b30a298391e3e4))
+
 ## [1.3.5](https://github.com/mharnett/mcp-bing-ads/compare/mcp-bing-ads-v1.3.4...mcp-bing-ads-v1.3.5) (2026-11-26)
 
 

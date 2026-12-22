@@ -60,3 +60,16 @@ describe("test.yml concurrency", () => {
     );
   });
 });
+
+describe("test.yml Node matrix", () => {
+  // The v2 MCP SDK needs Node 20+, and package.json engines says so. A Node
+  // version below the engines floor would test a runtime npm users can't use.
+  it("tests no Node version below the package.json engines floor", () => {
+    const pkg = JSON.parse(readFileSync(path.join(__dirname, "package.json"), "utf-8"));
+    const floor = Number(String(pkg.engines.node).match(/\d+/)[0]);
+    const line = wf.split("\n").find((l) => /^\s*node-version:\s*\[/.test(l)) ?? "";
+    const versions = (line.match(/\[(.*)\]/)?.[1] ?? "").split(",").map((v) => Number(v.trim().replace(/['"]/g, "")));
+    expect(versions.length).toBeGreaterThan(0);
+    expect(Math.min(...versions)).toBe(floor);
+  });
+});

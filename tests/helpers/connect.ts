@@ -1,6 +1,5 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport, type Server } from "@modelcontextprotocol/server";
 
 /** Connect an in-memory MCP client to the server instance src/index.ts exports. */
 export async function connectInMemory(server: Server): Promise<Client> {

@@ -1,11 +1,7 @@
 #!/usr/bin/env node
 
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
+import { Server } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { readFileSync, existsSync, createWriteStream, realpathSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -593,28 +589,27 @@ class BingAdsManager {
 const config = loadConfig();
 const adsManager = new BingAdsManager(config);
 
-// Exported so tests can connect an in-memory transport and drive the real
-// tools/list and tools/call handlers registered below. main() is the only
-// production caller of server.connect().
-export const server = new Server(
-  {
-    name: __cliPkg.name,
-    version: __cliPkg.version,
-  },
-  {
-    capabilities: {
-      tools: {},
+// One Server with the tools/list and tools/call handlers. serveStdio() calls it
+// once per connection (main()); tests call it through the exported `server`.
+export function buildServer(): Server {
+  const server = new Server(
+    {
+      name: __cliPkg.name,
+      version: __cliPkg.version,
     },
-  }
-);
-
-// Handle list tools
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return { tools: filterTools(tools) };
-});
+    {
+      capabilities: {
+        tools: {},
+      },
+    }
+  );
+  server.setRequestHandler("tools/list", async () => ({ tools: filterTools(tools) }));
+  server.setRequestHandler("tools/call", callTool);
+  return server;
+}
 
 // Handle tool calls
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+async function callTool(request: { params: { name: string; arguments?: Record<string, unknown> } }) {
   const { name, arguments: args } = request.params;
 
   try {
@@ -640,7 +635,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!client) {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "No client found for working directory",
                 working_directory: cwd,
@@ -655,7 +650,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify({
               client_name: client.name,
               customer_id: client.customer_id,
@@ -671,7 +666,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const result = await adsManager.listCampaigns(client);
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(safeResponse(result, "listCampaigns"), null, 2),
           }],
         };
@@ -681,7 +676,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         // Future date validation
         const today_cp = new Date().toISOString().slice(0, 10);
         if (args?.start_date && (args.start_date as string) > today_cp) {
-          return { content: [{ type: "text", text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "getCampaignPerformance"), null, 2) }] };
+          return { content: [{ type: "text" as const, text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "getCampaignPerformance"), null, 2) }] };
         }
         const client = resolveClient(args?.account_id as string);
         const result = await adsManager.getCampaignPerformance(client, {
@@ -690,7 +685,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         });
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(safeResponse(result, "getCampaignPerformance"), null, 2),
           }],
         };
@@ -702,7 +697,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const result = await adsManager.listAdGroups(client, campaignId);
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(safeResponse(result, "listAdGroups"), null, 2),
           }],
         };
@@ -712,7 +707,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         // Future date validation
         const today_bkp = new Date().toISOString().slice(0, 10);
         if (args?.start_date && (args.start_date as string) > today_bkp) {
-          return { content: [{ type: "text", text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "keywordPerformance"), null, 2) }] };
+          return { content: [{ type: "text" as const, text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "keywordPerformance"), null, 2) }] };
         }
         const client = resolveClient(args?.account_id as string);
         const result = await adsManager.getKeywordPerformance(client, {
@@ -722,7 +717,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         });
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(safeResponse(result, "keywordPerformance"), null, 2),
           }],
         };
@@ -732,7 +727,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         // Future date validation
         const today_bstr = new Date().toISOString().slice(0, 10);
         if (args?.start_date && (args.start_date as string) > today_bstr) {
-          return { content: [{ type: "text", text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "searchTermReport"), null, 2) }] };
+          return { content: [{ type: "text" as const, text: JSON.stringify(safeResponse({ error: `start_date "${args.start_date}" is in the future. Reports only cover historical data.` }, "searchTermReport"), null, 2) }] };
         }
         const client = resolveClient(args?.account_id as string);
         const result = await adsManager.getSearchTermReport(client, {
@@ -742,7 +737,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         });
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(safeResponse(result, "searchTermReport"), null, 2),
           }],
         };
@@ -753,7 +748,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!accountId) {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "account_id is required for pause_keywords (write operation)",
                 hint: "Specify the target account ID explicitly to prevent routing to the wrong account",
@@ -770,7 +765,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -784,7 +779,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -799,7 +794,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -815,7 +810,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -826,7 +821,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!accountId) {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "account_id is required for add_shared_negatives (write operation)",
                 hint: "Specify the target account ID explicitly to prevent routing to the wrong account",
@@ -843,7 +838,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -854,7 +849,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!accountId) {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "account_id is required for update_campaign_budget (write operation)",
                 hint: "Specify the target account ID explicitly to prevent routing to the wrong account",
@@ -871,7 +866,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -882,7 +877,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!accountId) {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "account_id is required for update_ad_group_cpc_bid (write operation)",
                 hint: "Specify the target account ID explicitly to prevent routing to the wrong account",
@@ -896,7 +891,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (typeof args?.expected_current_bid !== "number") {
           return {
             content: [{
-              type: "text",
+              type: "text" as const,
               text: JSON.stringify({
                 error: "expected_current_bid is required and must be a number",
                 hint: "Read the ad group's current CpcBid.Amount via bing_ads_list_ad_groups and pass it. "
@@ -917,7 +912,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         );
         return {
           content: [{
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(result, null, 2),
           }],
         };
@@ -953,12 +948,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return {
       isError: true,
       content: [{
-        type: "text",
+        type: "text" as const,
         text: JSON.stringify(safeErrorResponse, null, 2),
       }],
     };
   }
-});
+}
+
+// Exported so tests can connect an in-memory transport and drive the real
+// handlers. main() serves stdio from buildServer() and never uses this instance.
+export const server = buildServer();
 
 // Start server
 async function main() {
@@ -977,8 +976,9 @@ async function main() {
     `[startup] Write mode: ${writeMode ? "ENABLED (mutating tools exposed)" : "DISABLED (read-only; set BING_ADS_MCP_WRITE=true to enable writes)"}`,
   );
 
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  // serveStdio answers both eras: a 2025 client's initialize and a 2026-07-28
+  // client's server/discover. server.connect() alone serves 2025 clients only.
+  serveStdio(buildServer);
   console.error("[startup] MCP Bing Ads server running");
 }
 

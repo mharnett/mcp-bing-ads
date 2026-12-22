@@ -26,7 +26,7 @@ jobs:
         # schedule, dispatch and release-please PRs (the build about to be
         # published) run both. Pinned by ci-matrix.guard.test.mjs.
         os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release-please--')) && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
-        node-version: [18, 20, 22]
+        node-version: [20, 22]
 
     steps:
       - uses: actions/checkout@v7

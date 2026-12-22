@@ -13,7 +13,7 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 
 import { createRecordingFetch, FAKE_ACCOUNT_ID, FAKE_ENV, type RecordedRequest } from "../tests/helpers/fakeBingApi.js";
 import { bodyOf, connectInMemory } from "../tests/helpers/connect.js";

@@ -28,7 +28,7 @@
 
 import { describe, expect, it } from "vitest";
 import { spawn } from "child_process";
-import { getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { getDefaultEnvironment } from "@modelcontextprotocol/client/stdio";
 import { resolve } from "path";
 import { pathToFileURL } from "url";
 

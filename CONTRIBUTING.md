@@ -24,7 +24,7 @@ Thanks for your interest in contributing. This project is maintained by one pers
 
 ## Development
 
-You need Node.js 18.18 or later. CI runs Node 18, 20 and 22.
+You need Node.js 20 or later. CI runs Node 20 and 22.
 
 ```bash
 npm ci          # install dependencies

@@ -14,7 +14,7 @@
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 
 import { createRecordingFetch, FAKE_ACCOUNT_ID, FAKE_ENV } from "../tests/helpers/fakeBingApi.js";
 import { bodyOf, connectInMemory } from "../tests/helpers/connect.js";
@@ -131,5 +131,33 @@ describe("write gate open (BING_ADS_MCP_WRITE=true)", () => {
 
     expect(result.isError).toBeFalsy();
     expect(api.apiRequests.map((r) => `${r.method} ${r.path}`)).toEqual(["PUT /Keywords"]);
+  });
+
+  // SDK 1.x validated a task call's result only after the handler had run, so a
+  // write could land and then report an error the handler never returned,
+  // inviting a retry. v2 drops tasks: a stray `task` field must change nothing,
+  // so the call gets the same result and sends the same requests as without it.
+  it("treats a task-augmented write exactly like the plain call", async () => {
+    const send = (extra: Record<string, unknown>) =>
+      client
+        .request({
+          method: "tools/call",
+          params: {
+            name: "bing_ads_pause_keywords",
+            arguments: { account_id: FAKE_ACCOUNT_ID, ad_group_id: "400", keyword_ids: ["500"] },
+            ...extra,
+          },
+        } as any)
+        .then(
+          (result: any) => ({ result, requests: api.apiRequests.map((r) => `${r.method} ${r.path}`) }),
+          (err: any) => ({ result: { rejected: String(err) }, requests: api.apiRequests.map((r) => `${r.method} ${r.path}`) }),
+        );
+
+    const plain = await send({});
+    api.reset();
+    const tagged = await send({ task: { ttl: 60_000 } });
+
+    expect(plain.requests).toEqual(["PUT /Keywords"]);
+    expect(tagged).toEqual(plain);
   });
 });

@@ -8,7 +8,7 @@
  */
 
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { deflateRawSync } from "zlib";

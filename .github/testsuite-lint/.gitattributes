@@ -1,0 +1,3 @@
+# The guard test pins these files' sha256. A Windows checkout (core.autocrlf)
+# would rewrite their line endings and break the match.
+* -text
